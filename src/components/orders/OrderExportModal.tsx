@@ -82,9 +82,15 @@ interface OrderExportModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   payload: ExportOrderPayload | null;
+  initialSortMode?: "zone_category_subcategory" | "zone_category_subcategory_hidden" | "original";
 }
 
-export function OrderExportModal({ open, onOpenChange, payload }: OrderExportModalProps) {
+export function OrderExportModal({
+  open,
+  onOpenChange,
+  payload,
+  initialSortMode = "zone_category_subcategory",
+}: OrderExportModalProps) {
   const [activeTab, setActiveTab] = useState<"pdf" | "excel" | "image" | "flex" | "text" | "json">(
     "pdf",
   );
@@ -113,6 +119,10 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
     setImageBlobUrl(null);
     setImageDataUrl(null);
   }, [payload?.orderNumber, payload?.items.length, showMainCategory, exportSortMode]);
+
+  useEffect(() => {
+    setExportSortMode(initialSortMode);
+  }, [initialSortMode, payload?.orderNumber]);
 
   const rawItemsWithDefaults = useMemo(() => {
     if (!payload?.items) return [];
