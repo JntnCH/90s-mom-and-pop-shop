@@ -292,6 +292,9 @@ function ReorderPage() {
   }
   const [orderList, setOrderList] = useState<OrderCartItem[]>([]);
   const [supplierNameInput, setSupplierNameInput] = useState("บจก ไทรงามช้อป");
+  const [orderSortMode, setOrderSortMode] = useState<
+    "zone_category_subcategory" | "zone_category_subcategory_hidden" | "original"
+  >("original");
 
   // Add Item Modal (Cascading: Zone -> Category -> SubCategory -> Product)
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -1277,19 +1280,19 @@ function ReorderPage() {
           : formatThaiDateTime(new Date()),
       storeName: currentStoreName,
       supplierName: supplierNameInput.trim() || "ซัพพลายเออร์ทั่วไป",
-      items: fullItems.map((f) => ({
+      items: displayedOrderItems.map((f) => ({
         productName: f.product.name,
         barcode: f.product.barcode,
-        categoryId: f.product.categoryId,
-        categoryName: getCatName(f.product.categoryId),
-        ...(f.product.subCategoryId !== undefined
+        categoryId: f.categoryId,
+        categoryName: f.categoryName || getCatName(f.product.categoryId),
+        ...(f.subCategoryId !== undefined
           ? {
-              subCategoryId: f.product.subCategoryId,
-              subCategoryName: getSubCatName(f.product.subCategoryId),
+              subCategoryId: f.subCategoryId,
+              subCategoryName: f.subCategoryName || getSubCatName(f.subCategoryId),
             }
           : {}),
-        zoneId: f.product.zoneId,
-        zoneName: zones.find((z) => z.id === f.product.zoneId)?.name || "-",
+        zoneId: f.zoneId,
+        zoneName: f.zoneName || zones.find((z) => z.id === f.zoneId)?.name || "-",
         quantity: f.quantity,
         unitName: f.unitName,
         costPrice: f.costPrice,
@@ -1653,6 +1656,13 @@ function ReorderPage() {
 
   const totalCost = fullItems.reduce((acc, curr) => acc + (curr.priceEstimate || 0), 0);
   const totalQuantity = fullItems.reduce((acc, curr) => acc + curr.quantity, 0);
+  const displayedOrderItems = useMemo(() => {
+    if (orderSortMode === "original") return fullItems;
+    return groupAndSortFlexItems(fullItems, "zone_then_category").flatMap((group) =>
+      group.items.map(({ item }) => item),
+    );
+  }, [fullItems, orderSortMode]);
+  const showOrderHierarchyNames = orderSortMode !== "zone_category_subcategory_hidden";
 
   // Phase 6 Action: Save or Update Purchase Order Record
   const handleSavePO = (
@@ -3396,7 +3406,7 @@ function ReorderPage() {
                     </div>
                   </Card>
                 ) : (
-                  fullItems.map((item, idx) => (
+                  displayedOrderItems.map((item, idx) => (
                     <div
                       key={item.product.id}
                       className="rounded-2xl border bg-card p-3 shadow-xs space-y-2.5"
@@ -3412,10 +3422,17 @@ function ReorderPage() {
                               format={item.product.format}
                             />
                             <span className="font-mono text-[11px]">{item.product.barcode}</span>
-                            <span>•</span>
-                            <span className="text-[11px]">
-                              {getCatName(item.product.categoryId)}
-                            </span>
+                            {showOrderHierarchyNames && (
+                              <>
+                                <span>•</span>
+                                <span className="text-[11px]">
+                                  {item.zoneName || zones.find((z) => z.id === item.zoneId)?.name || "โซนทั่วไป"}
+                                  {" › "}
+                                  {item.categoryName || getCatName(item.product.categoryId)}
+                                  {item.subCategoryName ? " › " + item.subCategoryName : ""}
+                                </span>
+                              </>
+                            )}
                           </div>
                           {item.note && (
                             <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 rounded-md inline-flex items-center gap-1 font-medium">
@@ -3646,7 +3663,7 @@ function ReorderPage() {
                             </TableCell>
                           </TableRow>
                         ) : (
-                          fullItems.map((item, idx) => (
+                          displayedOrderItems.map((item, idx) => (
                             <TableRow key={item.product.id} className="hover:bg-muted/30">
                               <TableCell className="text-center font-mono text-xs text-muted-foreground">
                                 {idx + 1}
@@ -3657,12 +3674,17 @@ function ReorderPage() {
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono mt-0.5 flex-wrap">
                                   <span>{item.product.barcode}</span>
-                                  <span>•</span>
-                                  <span>{getCatName(item.product.categoryId)}</span>
-                                  <span>•</span>
-                                  <span>
-                                    {zones.find((z) => z.id === item.product.zoneId)?.name || "-"}
-                                  </span>
+                                  {showOrderHierarchyNames && (
+                                    <>
+                                      <span>•</span>
+                                      <span>
+                                        {item.zoneName || zones.find((z) => z.id === item.zoneId)?.name || "โซนทั่วไป"}
+                                        {" › "}
+                                        {item.categoryName || getCatName(item.product.categoryId)}
+                                        {item.subCategoryName ? " › " + item.subCategoryName : ""}
+                                      </span>
+                                    </>
+                                  )}
                                 </div>
                                 {item.note && (
                                   <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-medium">
@@ -3812,6 +3834,32 @@ function ReorderPage() {
                   </div>
                 </CardContent>
               </Card>
+              <div className="rounded-2xl border bg-card p-3 sm:p-4 space-y-2">
+                <Label htmlFor="order-sort-mode" className="text-xs font-semibold">
+                  เรียงรายการสินค้าในใบสั่งซื้อ
+                </Label>
+                <Select
+                  value={orderSortMode}
+                  onValueChange={(value) =>
+                    setOrderSortMode(
+                      value as "zone_category_subcategory" | "zone_category_subcategory_hidden" | "original",
+                    )
+                  }
+                >
+                  <SelectTrigger id="order-sort-mode" className="w-full h-10 rounded-xl text-xs sm:text-sm">
+                    <SelectValue placeholder="เลือกลำดับรายการสินค้า" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="zone_category_subcategory">
+                      โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (แสดงชื่อ)
+                    </SelectItem>
+                    <SelectItem value="zone_category_subcategory_hidden">
+                      โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (ไม่แสดงชื่อ)
+                    </SelectItem>
+                    <SelectItem value="original">ลำดับเดิมในใบสั่งซื้อ</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             {/* LINE FLEX PREVIEW & ACTION PANEL */}
@@ -7276,6 +7324,7 @@ function ReorderPage() {
         open={exportModalOpen}
         onOpenChange={setExportModalOpen}
         payload={exportPayload}
+        initialSortMode={orderSortMode}
       />
       {/* LINE LIFF ID SETUP MODAL (FOR 1-CLICK FRIEND PICKER) */}
       <Dialog open={liffIdModalOpen} onOpenChange={setLiffIdModalOpen}>
