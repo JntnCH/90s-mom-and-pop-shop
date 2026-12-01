@@ -103,7 +103,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
 
   const [flexContainerType, setFlexContainerType] = useState<FlexContainerType>("carousel");
   const [flexGroupBy, setFlexGroupBy] = useState<FlexItemGroupBy>("zone_then_category");
-  const [exportSortMode, setExportSortMode] = useState<"zone_category_subcategory" | "original">(
+  const [exportSortMode, setExportSortMode] = useState<"zone_category_subcategory" | "zone_category_subcategory_hidden" | "original">(
     "zone_category_subcategory",
   );
   const [showMainCategory, setShowMainCategory] = useState(true);
@@ -125,17 +125,21 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
 
   const sortedItems = useMemo(() => {
     if (!rawItemsWithDefaults.length) return [];
-    const ordered =
-      exportSortMode === "zone_category_subcategory"
-        ? getZoneCategorySubcategorySortedExportItems(rawItemsWithDefaults)
-        : rawItemsWithDefaults;
-    return showMainCategory
-      ? ordered
-      : ordered.map((item) => ({ ...item, categoryName: undefined }));
+    const ordered = exportSortMode === "original"
+      ? rawItemsWithDefaults
+      : getZoneCategorySubcategorySortedExportItems(rawItemsWithDefaults);
+    if (exportSortMode === "zone_category_subcategory_hidden") {
+      return ordered.map((item) => ({
+        ...item, zoneId: undefined, zoneName: "", categoryId: undefined,
+        categoryName: undefined, subCategoryId: undefined, subCategoryName: undefined,
+      }));
+    }
+    return showMainCategory ? ordered : ordered.map((item) => ({ ...item, categoryName: undefined }));
   }, [rawItemsWithDefaults, exportSortMode, showMainCategory]);
 
+  const hideHierarchyNames = exportSortMode === "zone_category_subcategory_hidden";
   const categoryDisplay = (item: ExportOrderItem) =>
-    [item.categoryName, item.subCategoryName].filter(Boolean).join(" › ") || "-";
+    [item.zoneName, item.categoryName, item.subCategoryName].filter(Boolean).join(" › ");
 
   const formattedCreatedAt = useMemo(
     () => (payload?.createdAt ? formatThaiDateTime(payload.createdAt) : "-"),
@@ -156,14 +160,14 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
     return {
       ...payload,
       createdAt: formattedCreatedAt,
-      items: rawItemsWithDefaults,
+      items: sortedItems,
     };
-  }, [payload, formattedCreatedAt, rawItemsWithDefaults]);
+  }, [payload, formattedCreatedAt, sortedItems]);
 
   const currentFlexMessage = useMemo(() => {
     if (!rawPayloadForFlex) return null;
     const effectiveGroupBy: FlexItemGroupBy =
-      exportSortMode === "zone_category_subcategory" ? flexGroupBy : "none";
+      exportSortMode === "original" || hideHierarchyNames ? "none" : flexGroupBy;
     return buildOrderFlexMessageFromPayload(rawPayloadForFlex, {
       groupBy: effectiveGroupBy,
       showGroupHeaders:
@@ -173,7 +177,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
         effectiveGroupBy !== "zone_then_category_no_header",
       containerType: flexContainerType,
     });
-  }, [rawPayloadForFlex, flexGroupBy, flexContainerType, exportSortMode, showMainCategory]);
+  }, [rawPayloadForFlex, flexGroupBy, flexContainerType, exportSortMode, showMainCategory, hideHierarchyNames]);
 
   const handleDownloadFlexJSON = () => {
     if (!payload || !currentFlexMessage) return;
@@ -280,9 +284,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
           "ลำดับ",
           "บาร์โค้ด",
           "ชื่อสินค้า",
-          "โซนจัดเก็บ",
-          ...(showMainCategory ? ["หมวดหมู่หลัก"] : []),
-          "หมวดหมู่ย่อย",
+          ...(!hideHierarchyNames ? ["โซนจัดเก็บ", ...(showMainCategory ? ["หมวดหมู่หลัก"] : []), "หมวดหมู่ย่อย"] : []),
           "จำนวน",
           "หน่วยนับ",
           "ราคาต่อหน่วย (บาท)",
@@ -293,9 +295,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
           idx + 1,
           it.barcode,
           it.productName,
-          it.zoneName,
-          ...(showMainCategory ? [it.categoryName || "-"] : []),
-          it.subCategoryName || "-",
+          ...(!hideHierarchyNames ? [it.zoneName, ...(showMainCategory ? [it.categoryName || "-"] : []), it.subCategoryName || "-"] : []),
           it.quantity,
           it.unitName,
           it.costPrice,
@@ -307,9 +307,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
           "",
           "",
           "ยอดรวมทั้งสิ้น",
-          "",
-          "",
-          ...(showMainCategory ? [""] : []),
+          ...(!hideHierarchyNames ? ["", "", ...(showMainCategory ? [""] : [])] : []),
           payload.totalQuantity,
           "ชิ้น",
           "",
@@ -347,9 +345,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
         "ซัพพลายเออร์",
         "บาร์โค้ด",
         "ชื่อสินค้า",
-        "โซน",
-        ...(showMainCategory ? ["หมวดหมู่หลัก"] : []),
-        "หมวดหมู่ย่อย",
+        ...(!hideHierarchyNames ? ["โซน", ...(showMainCategory ? ["หมวดหมู่หลัก"] : []), "หมวดหมู่ย่อย"] : []),
         "จำนวน",
         "หน่วยนับ",
         "ราคาทุนต่อหน่วย (บาท)",
@@ -365,9 +361,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
         `"${payload.supplierName}"`,
         `"${item.barcode}"`,
         `"${item.productName.replace(/"/g, '""')}"`,
-        `"${item.zoneName}"`,
-        ...(showMainCategory ? [`"${item.categoryName || "-"}"`] : []),
-        `"${item.subCategoryName || "-"}"`,
+        ...(!hideHierarchyNames ? [`"${item.zoneName}"`, ...(showMainCategory ? [`"${item.categoryName || "-"}"`] : []), `"${item.subCategoryName || "-"}"`] : []),
         item.quantity,
         `"${item.unitName}"`,
         item.costPrice.toFixed(2),
@@ -384,9 +378,7 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
         "",
         "",
         `"ยอดรวมทั้งสิ้น"`,
-        "",
-        "",
-        ...(showMainCategory ? [""] : []),
+        ...(!hideHierarchyNames ? ["", "", ...(showMainCategory ? [""] : [])] : []),
         payload.totalQuantity,
         `"ชิ้น"`,
         "",
@@ -448,12 +440,12 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
           costPrice: i.costPrice,
           total: i.total,
           barcode: i.barcode,
-          zoneId: i.zoneId,
-          zoneName: i.zoneName,
-          categoryId: i.categoryId,
-          categoryName: showMainCategory ? i.categoryName : undefined,
-          subCategoryId: i.subCategoryId,
-          subCategoryName: i.subCategoryName,
+          zoneId: hideHierarchyNames ? undefined : i.zoneId,
+          zoneName: hideHierarchyNames ? undefined : i.zoneName,
+          categoryId: hideHierarchyNames ? undefined : i.categoryId,
+          categoryName: hideHierarchyNames || !showMainCategory ? undefined : i.categoryName,
+          subCategoryId: hideHierarchyNames ? undefined : i.subCategoryId,
+          subCategoryName: hideHierarchyNames ? undefined : i.subCategoryName,
           note: i.note,
         })),
         totalQuantity: payload.totalQuantity,
@@ -608,10 +600,8 @@ export function OrderExportModal({ open, onOpenChange, payload }: OrderExportMod
 ────────────────────
 รายการสินค้า (รายการ -> จำนวน -> หน่วยนับ):
 ${sortedItems.map((it, idx) => {
-  const hierarchy = [
-    it.zoneName,
-    ...(showMainCategory ? [it.categoryName] : []),
-    it.subCategoryName,
+  const hierarchy = hideHierarchyNames ? "" : [
+    it.zoneName, ...(showMainCategory ? [it.categoryName] : []), it.subCategoryName,
   ].filter(Boolean).join(" › ");
   return `${idx + 1}. ${it.productName} ➔ ${it.quantity} ${it.unitName} (฿${it.total.toFixed(0)})${hierarchy ? `\n   ${hierarchy}` : ""}`;
 }).join("\n")}
@@ -658,6 +648,9 @@ ${sortedItems.map((it, idx) => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border bg-muted/30 p-3">
           <div className="space-y-1">
             <div className="text-xs font-semibold">การจัดเรียงรายการส่งออก</div>
+            <p className="text-[10px] text-muted-foreground">
+              โหมดไม่แสดงชื่อจะซ่อนชื่อโซน หมวดหมู่หลัก และหมวดหมู่ย่อย แต่ยังเรียงสินค้าตามลำดับทั้ง 3 ระดับ
+            </p>
             <select
               className="h-9 min-w-0 w-full sm:w-72 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
               value={exportSortMode}
@@ -666,7 +659,10 @@ ${sortedItems.map((it, idx) => {
               }
             >
               <option value="zone_category_subcategory">
-                โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย
+                โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (แสดงชื่อ)
+              </option>
+              <option value="zone_category_subcategory_hidden">
+                โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (ไม่แสดงชื่อ)
               </option>
               <option value="original">ลำดับเดิมในใบสั่งซื้อ</option>
             </select>
@@ -676,7 +672,8 @@ ${sortedItems.map((it, idx) => {
               type="checkbox"
               checked={showMainCategory}
               onChange={(event) => setShowMainCategory(event.target.checked)}
-              className="size-4 accent-emerald-600"
+              disabled={hideHierarchyNames}
+              className="size-4 accent-emerald-600 disabled:opacity-40"
             />
             แสดงหมวดหมู่หลัก
           </label>
@@ -781,7 +778,7 @@ ${sortedItems.map((it, idx) => {
                       <th className="p-2.5 w-10 text-center">#</th>
                       <th className="p-2.5">รายการสินค้า</th>
                       <th className="p-2.5 w-28">บาร์โค้ด</th>
-                      <th className="p-2.5 w-32">{showMainCategory ? "หมวดหมู่หลัก/ย่อย" : "หมวดหมู่ย่อย"}</th>
+                      {!hideHierarchyNames && <th className="p-2.5 w-40">โซน / หมวดหมู่</th>}
                       <th className="p-2.5 text-right w-24">จำนวน</th>
                       <th className="p-2.5 text-right w-24">ราคาทุน/หน่วย</th>
                       <th className="p-2.5 text-right w-28">ยอดรวม (บาท)</th>
@@ -802,9 +799,9 @@ ${sortedItems.map((it, idx) => {
                         <td className="p-2.5 font-mono text-[11px] text-gray-500">
                           {item.barcode}
                         </td>
-                        <td className="p-2.5 text-gray-500 text-[11px]">
-                          {categoryDisplay(item)}
-                        </td>
+                        {!hideHierarchyNames && (
+                          <td className="p-2.5 text-gray-500 text-[11px]">{categoryDisplay(item) || "-"}</td>
+                        )}
                         <td className="p-2.5 text-right font-mono font-bold">
                           {item.quantity} {item.unitName}
                         </td>
@@ -817,7 +814,7 @@ ${sortedItems.map((it, idx) => {
                   </tbody>
                   <tfoot className="bg-gray-50 font-bold border-t border-gray-200 text-gray-900">
                     <tr>
-                      <td colSpan={4} className="p-3 text-right">
+                      <td colSpan={hideHierarchyNames ? 3 : 4} className="p-3 text-right">
                         ยอดรวมทั้งสิ้น ({payload.totalQuantity} ชิ้น):
                       </td>
                       <td
@@ -904,9 +901,13 @@ ${sortedItems.map((it, idx) => {
                     <th className="p-2">#</th>
                     <th className="p-2">บาร์โค้ด</th>
                     <th className="p-2">ชื่อสินค้า</th>
-                    <th className="p-2">โซน</th>
-                    {showMainCategory && <th className="p-2">หมวดหมู่หลัก</th>}
-                    <th className="p-2">หมวดหมู่ย่อย</th>
+                    {!hideHierarchyNames && (
+                      <>
+                        <th className="p-2">โซน</th>
+                        {showMainCategory && <th className="p-2">หมวดหมู่หลัก</th>}
+                        <th className="p-2">หมวดหมู่ย่อย</th>
+                      </>
+                    )}
                     <th className="p-2 text-right">จำนวน</th>
                     <th className="p-2 text-right">ราคาทุน</th>
                     <th className="p-2 text-right">ยอดรวม</th>
@@ -918,11 +919,13 @@ ${sortedItems.map((it, idx) => {
                       <td className="p-2 font-mono">{idx + 1}</td>
                       <td className="p-2 font-mono">{it.barcode}</td>
                       <td className="p-2 font-medium">{it.productName}</td>
-                      <td className="p-2 text-muted-foreground">{it.zoneName}</td>
-                      {showMainCategory && (
-                        <td className="p-2 text-muted-foreground">{it.categoryName || "-"}</td>
+                      {!hideHierarchyNames && (
+                        <>
+                          <td className="p-2 text-muted-foreground">{it.zoneName}</td>
+                          {showMainCategory && <td className="p-2 text-muted-foreground">{it.categoryName || "-"}</td>}
+                          <td className="p-2 text-muted-foreground">{it.subCategoryName || "-"}</td>
+                        </>
                       )}
-                      <td className="p-2 text-muted-foreground">{it.subCategoryName || "-"}</td>
                       <td className="p-2 text-right font-mono font-bold">
                         {it.quantity} {it.unitName}
                       </td>
