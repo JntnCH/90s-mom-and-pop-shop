@@ -292,10 +292,6 @@ function ReorderPage() {
   }
   const [orderList, setOrderList] = useState<OrderCartItem[]>([]);
   const [supplierNameInput, setSupplierNameInput] = useState("บจก ไทรงามช้อป");
-  const [orderSortMode, setOrderSortMode] = useState<
-    "zone_category_subcategory" | "zone_category_subcategory_hidden" | "original"
-  >("original");
-
   // Add Item Modal (Cascading: Zone -> Category -> SubCategory -> Product)
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addZoneId, setAddZoneId] = useState<string>("all");
@@ -383,7 +379,7 @@ function ReorderPage() {
   const [flexPreviewOpen, setFlexPreviewOpen] = useState(false);
   const [flexPreviewData, setFlexPreviewData] = useState<unknown>(null);
   const [flexPreviewTitle, setFlexPreviewTitle] = useState("ตัวอย่าง LINE Flex Message");
-  const [flexGroupBy, setFlexGroupBy] = useState<FlexItemGroupBy>("category_no_header");
+  const [flexGroupBy, setFlexGroupBy] = useState<FlexItemGroupBy>("zone_then_category_no_header");
   const [flexShowHeader, setFlexShowHeader] = useState<boolean>(false);
   const [flexPreviewSource, setFlexPreviewSource] = useState<{
     type: "order" | "alert" | "po";
@@ -1280,7 +1276,7 @@ function ReorderPage() {
           : formatThaiDateTime(new Date()),
       storeName: currentStoreName,
       supplierName: supplierNameInput.trim() || "ซัพพลายเออร์ทั่วไป",
-      items: displayedOrderItems.map((f) => ({
+      items: fullItems.map((f) => ({
         productName: f.product.name,
         barcode: f.product.barcode,
         categoryId: f.categoryId,
@@ -1656,14 +1652,6 @@ function ReorderPage() {
 
   const totalCost = fullItems.reduce((acc, curr) => acc + (curr.priceEstimate || 0), 0);
   const totalQuantity = fullItems.reduce((acc, curr) => acc + curr.quantity, 0);
-  const displayedOrderItems = useMemo(() => {
-    if (orderSortMode === "original") return fullItems;
-    return groupAndSortFlexItems(fullItems, "zone_then_category").flatMap((group) =>
-      group.items.map(({ item }) => item),
-    );
-  }, [fullItems, orderSortMode]);
-  const showOrderHierarchyNames = orderSortMode !== "zone_category_subcategory_hidden";
-
   // Phase 6 Action: Save or Update Purchase Order Record
   const handleSavePO = (
     status: "DRAFT" | "ORDERED" | "RECEIVED" | "CANCELLED" = "ORDERED",
@@ -2060,6 +2048,7 @@ function ReorderPage() {
       groupBy === "zone" ||
       groupBy === "zone_no_header" ||
       groupBy === "zone_then_category" ||
+      groupBy === "zone_then_category_no_header" ||
       groupBy === "category_then_zone",
     orderNumber:
       editingPOId && editingPONumber
@@ -2165,13 +2154,9 @@ function ReorderPage() {
     const nextShowHeader =
       overrideShowHeader !== undefined
         ? overrideShowHeader
-        : newGrouping === "category_no_header" ||
-            newGrouping === "zone_no_header" ||
-            newGrouping === "none"
+        : newGrouping === "zone_then_category_no_header" || newGrouping === "none"
           ? false
-          : newGrouping === "category" ||
-              newGrouping === "zone" ||
-              newGrouping === "zone_then_category"
+          : newGrouping === "zone_then_category"
             ? true
             : flexShowHeader;
 
@@ -3406,7 +3391,7 @@ function ReorderPage() {
                     </div>
                   </Card>
                 ) : (
-                  displayedOrderItems.map((item, idx) => (
+                  fullItems.map((item, idx) => (
                     <div
                       key={item.product.id}
                       className="rounded-2xl border bg-card p-3 shadow-xs space-y-2.5"
@@ -3422,7 +3407,6 @@ function ReorderPage() {
                               format={item.product.format}
                             />
                             <span className="font-mono text-[11px]">{item.product.barcode}</span>
-                            {showOrderHierarchyNames && (
                               <>
                                 <span>•</span>
                                 <span className="text-[11px]">
@@ -3432,7 +3416,6 @@ function ReorderPage() {
                                   {item.subCategoryName ? " › " + item.subCategoryName : ""}
                                 </span>
                               </>
-                            )}
                           </div>
                           {item.note && (
                             <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 rounded-md inline-flex items-center gap-1 font-medium">
@@ -3663,7 +3646,7 @@ function ReorderPage() {
                             </TableCell>
                           </TableRow>
                         ) : (
-                          displayedOrderItems.map((item, idx) => (
+                          fullItems.map((item, idx) => (
                             <TableRow key={item.product.id} className="hover:bg-muted/30">
                               <TableCell className="text-center font-mono text-xs text-muted-foreground">
                                 {idx + 1}
@@ -3674,17 +3657,15 @@ function ReorderPage() {
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono mt-0.5 flex-wrap">
                                   <span>{item.product.barcode}</span>
-                                  {showOrderHierarchyNames && (
-                                    <>
-                                      <span>•</span>
-                                      <span>
-                                        {item.zoneName || zones.find((z) => z.id === item.zoneId)?.name || "โซนทั่วไป"}
-                                        {" › "}
-                                        {item.categoryName || getCatName(item.product.categoryId)}
-                                        {item.subCategoryName ? " › " + item.subCategoryName : ""}
-                                      </span>
-                                    </>
-                                  )}
+                                  <>
+                                    <span>•</span>
+                                    <span>
+                                      {item.zoneName || zones.find((z) => z.id === item.zoneId)?.name || "โซนทั่วไป"}
+                                      {" › "}
+                                      {item.categoryName || getCatName(item.product.categoryId)}
+                                      {item.subCategoryName ? " › " + item.subCategoryName : ""}
+                                    </span>
+                                  </>
                                 </div>
                                 {item.note && (
                                   <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-medium">
@@ -3834,33 +3815,7 @@ function ReorderPage() {
                   </div>
                 </CardContent>
               </Card>
-              <div className="rounded-2xl border bg-card p-3 sm:p-4 space-y-2">
-                <Label htmlFor="order-sort-mode" className="text-xs font-semibold">
-                  เรียงรายการสินค้าในใบสั่งซื้อ
-                </Label>
-                <Select
-                  value={orderSortMode}
-                  onValueChange={(value) =>
-                    setOrderSortMode(
-                      value as "zone_category_subcategory" | "zone_category_subcategory_hidden" | "original",
-                    )
-                  }
-                >
-                  <SelectTrigger id="order-sort-mode" className="w-full h-10 rounded-xl text-xs sm:text-sm">
-                    <SelectValue placeholder="เลือกลำดับรายการสินค้า" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="zone_category_subcategory">
-                      โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (แสดงชื่อ)
-                    </SelectItem>
-                    <SelectItem value="zone_category_subcategory_hidden">
-                      โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (ไม่แสดงชื่อ)
-                    </SelectItem>
-                    <SelectItem value="original">ลำดับเดิมในใบสั่งซื้อ</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
-            </div>
 
             {/* LINE FLEX PREVIEW & ACTION PANEL */}
             <div className="lg:col-span-5 space-y-4">
@@ -3927,26 +3882,18 @@ function ReorderPage() {
                           </div>
                         </button>
                       </div>
-
-                      {/* 2. Grouping Mode Selector */}
                       <div className="pt-1.5 border-t border-border/60 space-y-1">
                         <div className="flex items-center justify-between">
                           <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                             <SlidersHorizontal className="size-3.5 text-emerald-600" />
-                            การจัดเรียงหมวดหมู่:
+                            การจัดเรียงสินค้าใน Flex Message:
                           </Label>
                           <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">
                             {flexGroupBy === "none"
-                              ? "ตามลำดับเดิม"
-                              : flexGroupBy === "category_no_header"
-                                ? "ตามหมวด (ไม่แสดงแถบหมวด)"
-                                : flexGroupBy === "zone_no_header"
-                                  ? "ตามโซน (ไม่แสดงแถบโซน)"
-                                  : flexGroupBy === "zone"
-                                    ? "ตามโซน (มีแถบหัวข้อ)"
-                                    : flexGroupBy === "zone_then_category"
-                                      ? "โซน ➔ หมวดหมู่"
-                                      : "ตามหมวด (มีแถบหัวข้อ)"}
+                              ? "ลำดับเดิม"
+                              : flexGroupBy === "zone_then_category"
+                                ? "โซน → หมวดหมู่ → หมวดหมู่ย่อย (แสดงหัวข้อ)"
+                                : "โซน → หมวดหมู่ → หมวดหมู่ย่อย (ไม่แสดงหัวข้อ)"}
                           </span>
                         </div>
                         <select
@@ -3957,45 +3904,31 @@ function ReorderPage() {
                             setInlineCarouselPage(0);
                             handleUpdateFlexGrouping(next);
                             toast.success(
-                              next === "category_no_header"
-                                ? "จัดกลุ่มตามหมวดหมู่ (ไม่แสดงหมวดหมู่ใน Flex Message)"
-                                : next === "category"
-                                  ? "จัดกลุ่มตามหมวดหมู่สินค้า (แสดงแถบหัวข้อ)"
-                                  : next === "none"
-                                    ? "เรียงตามลำดับเดิม (ไม่มีแถบหัวข้อ)"
-                                    : next === "zone_then_category"
-                                      ? "จัดกลุ่มตามโซน ➔ หมวดหมู่"
-                                      : next === "zone_no_header"
-                                        ? "จัดกลุ่มตามโซน (ไม่แสดงแถบหัวข้อ)"
-                                        : "จัดกลุ่มตามโซนจัดวางสินค้า",
+                              next === "zone_then_category"
+                                ? "จัดเรียงตัวอย่าง Flex ตามโซน → หมวดหมู่หลัก → หมวดหมู่ย่อย พร้อมแสดงหัวข้อ"
+                                : next === "zone_then_category_no_header"
+                                  ? "จัดเรียงตัวอย่าง Flex ตามโซน → หมวดหมู่หลัก → หมวดหมู่ย่อย โดยไม่แสดงหัวข้อ"
+                                  : "แสดงตัวอย่าง Flex ตามลำดับเดิม",
                             );
                           }}
                         >
-                          <option value="category_no_header">
-                            🏷️ ตามหมวดหมู่ (ไม่แสดงหมวดหมู่ใน Flex - แนะนำ)
-                          </option>
-                          <option value="none">📄 ตามลำดับเดิม (ไม่มีแถบหัวข้อ)</option>
-                          <option value="zone_no_header">
-                            📍 ตามโซน (ไม่แสดงแถบหัวข้อใน Flex)
-                          </option>
-                          <option value="category">🏷️ ตามหมวดหมู่สินค้า (แสดงแถบหัวข้อหมวด)</option>
-                          <option value="zone">📍 ตามโซนจัดวางสินค้า (แสดงแถบหัวข้อโซน)</option>
                           <option value="zone_then_category">
-                            📍 โซน ➔ 🏷️ หมวดหมู่สินค้า (แสดงแถบหัวข้อ)
+                            📍 โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (แสดงหัวข้อ)
                           </option>
+                          <option value="zone_then_category_no_header">
+                            📍 โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (ไม่แสดงหัวข้อ)
+                          </option>
+                          <option value="none">📄 ลำดับเดิม</option>
                         </select>
                       </div>
                     </div>
-
                     {/* Simulated LINE Flex Card Header & 3-Column Body */}
                     {(() => {
                       const grouped = groupAndSortFlexItems(fullItems, {
                         groupBy: flexGroupBy,
                         includeZone:
-                          flexGroupBy === "zone" ||
-                          flexGroupBy === "zone_no_header" ||
                           flexGroupBy === "zone_then_category" ||
-                          flexGroupBy === "category_then_zone",
+                          flexGroupBy === "zone_then_category_no_header",
                       });
                       const flatEntries: {
                         item: (typeof fullItems)[number];
@@ -7273,33 +7206,8 @@ function ReorderPage() {
               </div>
             </div>
 
-            {/* Grouping */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 font-bold text-foreground">
-                <SlidersHorizontal className="size-3.5 text-emerald-600" />
-                <span>การจัดกลุ่มสินค้าใน Flex:</span>
-              </div>
-              <select
-                className="w-full h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-semibold shadow-xs"
-                value={flexGroupBy}
-                onChange={(e) => handleUpdateFlexGrouping(e.target.value as FlexItemGroupBy)}
-              >
-                <option value="category_no_header">
-                  🏷️ ตามหมวดหมู่ (ไม่แสดงหมวดหมู่ใน Flex - แนะนำ)
-                </option>
-                <option value="none">📄 ตามลำดับเดิม (ไม่มีแถบหัวข้อ)</option>
-                <option value="zone_no_header">📍 ตามโซน (ไม่แสดงแถบหัวข้อใน Flex)</option>
-                <option value="category">🏷️ ตามหมวดหมู่สินค้า (แสดงแถบหัวข้อหมวด)</option>
-                <option value="zone">📍 ตามโซนจัดวางสินค้า (แสดงแถบหัวข้อโซน)</option>
-                <option value="zone_then_category">
-                  📍 โซน ➔ 🏷️ หมวดหมู่สินค้า (แสดงแถบหัวข้อ)
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <div className="py-1">
-            <FlexMessageVisualizer
+            <div className="py-1">
+              <FlexMessageVisualizer
               flexData={flexPreviewData}
               title={flexPreviewTitle}
               className="w-full"
@@ -7324,7 +7232,6 @@ function ReorderPage() {
         open={exportModalOpen}
         onOpenChange={setExportModalOpen}
         payload={exportPayload}
-        initialSortMode={orderSortMode}
       />
       {/* LINE LIFF ID SETUP MODAL (FOR 1-CLICK FRIEND PICKER) */}
       <Dialog open={liffIdModalOpen} onOpenChange={setLiffIdModalOpen}>
