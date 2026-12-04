@@ -3837,8 +3837,53 @@ function ReorderPage() {
                   {/* Mock LINE Chat Bubble / Carousel Preview */}
                   <div className="rounded-2xl border bg-card p-3.5 space-y-3 shadow-inner">
                     {/* 1. Format Selector: Carousel (20 items/card) vs Bubble (Single card) */}
-                    <div className="p-2.5 rounded-xl bg-muted/40 border space-y-2">
+                                        <div className="p-2.5 rounded-xl bg-muted/40 border space-y-2">
                       <div className="flex items-center justify-between">
+                        <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                          <MessageCircle className="size-3.5 text-emerald-600" />
+                          รูปแบบ Flex Message:
+                        </Label>
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                        >
+                          {flexContainerType === "carousel"
+                            ? "การ์ดละไม่เกิน 20 รายการ"
+                            : "การ์ดเดี่ยวรวมทุกรายการ"}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          className={`p-2 rounded-lg border text-left transition-all ${
+                            flexContainerType === "carousel"
+                              ? "bg-emerald-500/15 border-emerald-500 text-emerald-950 dark:text-emerald-100 shadow-2xs"
+                              : "bg-background border-border text-muted-foreground hover:bg-muted"
+                          }`}
+                          onClick={() => handleUpdateContainerType("carousel")}
+                        >
+                          <div className="text-xs font-bold">1. 🎠 Carousel</div>
+                          <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">
+                            20 รายการ/การ์ด เรียงเลขต่อเนื่องตามหมวด
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          className={`p-2 rounded-lg border text-left transition-all ${
+                            flexContainerType === "bubble"
+                              ? "bg-emerald-500/15 border-emerald-500 text-emerald-950 dark:text-emerald-100 shadow-2xs"
+                              : "bg-background border-border text-muted-foreground hover:bg-muted"
+                          }`}
+                          onClick={() => handleUpdateContainerType("bubble")}
+                        >
+                          <div className="text-xs font-bold">2. 💬 Bubble</div>
+                          <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">
+                            การ์ดยาวใบเดียว รวมทุกรายการ
+                          </div>
+                        </button>
+                      </div>
+                      <div className="pt-1.5 border-t border-border/60 space-y-1">
+                        <div className="flex items-center justify-between">
                           <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                             <SlidersHorizontal className="size-3.5 text-emerald-600" />
                             การจัดเรียงสินค้าใน Flex Message:
@@ -3877,8 +3922,7 @@ function ReorderPage() {
                         </select>
                       </div>
                     </div>
-
-                    {/* Simulated LINE Flex Card Header & 3-Column Body */}
+{/* Simulated LINE Flex Card Header & 3-Column Body */}
                     {(() => {
                       const grouped = groupAndSortFlexItems(fullItems, {
                         groupBy: flexGroupBy,
