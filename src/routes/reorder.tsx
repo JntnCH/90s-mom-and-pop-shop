@@ -7216,6 +7216,7 @@ function ReorderPage() {
               storeName={currentStoreName}
             />
           </div>
+          </div>
 
           <DialogFooter className="pt-2 border-t">
             <Button
