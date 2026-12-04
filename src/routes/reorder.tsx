@@ -3817,7 +3817,8 @@ function ReorderPage() {
                     </Table>
                   </div>
                 </CardContent>
-              </Card></div>
+              </Card>
+              </div>
 
             {/* LINE FLEX PREVIEW & ACTION PANEL */}
             <div className="lg:col-span-5 space-y-4">
