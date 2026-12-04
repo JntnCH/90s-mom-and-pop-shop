@@ -379,7 +379,7 @@ function ReorderPage() {
   const [flexPreviewOpen, setFlexPreviewOpen] = useState(false);
   const [flexPreviewData, setFlexPreviewData] = useState<unknown>(null);
   const [flexPreviewTitle, setFlexPreviewTitle] = useState("ตัวอย่าง LINE Flex Message");
-  const [flexGroupBy, setFlexGroupBy] = useState<FlexItemGroupBy>("category_no_header");
+  const [flexGroupBy, setFlexGroupBy] = useState<FlexItemGroupBy>("zone_then_category_no_header");
   const [flexShowHeader, setFlexShowHeader] = useState<boolean>(false);
   const [flexPreviewSource, setFlexPreviewSource] = useState<{
     type: "order" | "alert" | "po";
@@ -2048,6 +2048,7 @@ function ReorderPage() {
       groupBy === "zone" ||
       groupBy === "zone_no_header" ||
       groupBy === "zone_then_category" ||
+      groupBy === "zone_then_category_no_header" ||
       groupBy === "category_then_zone",
     orderNumber:
       editingPOId && editingPONumber
@@ -2153,13 +2154,9 @@ function ReorderPage() {
     const nextShowHeader =
       overrideShowHeader !== undefined
         ? overrideShowHeader
-        : newGrouping === "category_no_header" ||
-            newGrouping === "zone_no_header" ||
-            newGrouping === "none"
+        : newGrouping === "zone_then_category_no_header" || newGrouping === "none"
           ? false
-          : newGrouping === "category" ||
-              newGrouping === "zone" ||
-              newGrouping === "zone_then_category"
+          : newGrouping === "zone_then_category"
             ? true
             : flexShowHeader;
 
@@ -3842,69 +3839,16 @@ function ReorderPage() {
                     {/* 1. Format Selector: Carousel (20 items/card) vs Bubble (Single card) */}
                     <div className="p-2.5 rounded-xl bg-muted/40 border space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                          <MessageCircle className="size-3.5 text-emerald-600" />
-                          รูปแบบ Flex Message:
-                        </Label>
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
-                        >
-                          {flexContainerType === "carousel"
-                            ? "การ์ดละไม่เกิน 20 รายการ"
-                            : "การ์ดเดี่ยวรวมทุกรายการ"}
-                        </Badge>
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <button
-                          type="button"
-                          className={`p-2 rounded-lg border text-left transition-all ${
-                            flexContainerType === "carousel"
-                              ? "bg-emerald-500/15 border-emerald-500 text-emerald-950 dark:text-emerald-100 shadow-2xs"
-                              : "bg-background border-border text-muted-foreground hover:bg-muted"
-                          }`}
-                          onClick={() => handleUpdateContainerType("carousel")}
-                        >
-                          <div className="text-xs font-bold">1. 🎠 Carousel</div>
-                          <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                            20 รายการ/การ์ด เรียงเลขต่อเนื่องตามหมวด
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          className={`p-2 rounded-lg border text-left transition-all ${
-                            flexContainerType === "bubble"
-                              ? "bg-emerald-500/15 border-emerald-500 text-emerald-950 dark:text-emerald-100 shadow-2xs"
-                              : "bg-background border-border text-muted-foreground hover:bg-muted"
-                          }`}
-                          onClick={() => handleUpdateContainerType("bubble")}
-                        >
-                          <div className="text-xs font-bold">2. 💬 Bubble</div>
-                          <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                            การ์ดยาวใบเดียว รวมทุกรายการ
-                          </div>
-                        </button>
-                      </div>
-
-                      {/* 2. Grouping Mode Selector */}
-                      <div className="pt-1.5 border-t border-border/60 space-y-1">
-                        <div className="flex items-center justify-between">
                           <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                             <SlidersHorizontal className="size-3.5 text-emerald-600" />
-                            การจัดเรียงหมวดหมู่:
+                            การจัดเรียงสินค้าใน Flex Message:
                           </Label>
                           <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-semibold">
                             {flexGroupBy === "none"
-                              ? "ตามลำดับเดิม"
-                              : flexGroupBy === "category_no_header"
-                                ? "ตามหมวด (ไม่แสดงแถบหมวด)"
-                                : flexGroupBy === "zone_no_header"
-                                  ? "ตามโซน (ไม่แสดงแถบโซน)"
-                                  : flexGroupBy === "zone"
-                                    ? "ตามโซน (มีแถบหัวข้อ)"
-                                    : flexGroupBy === "zone_then_category"
-                                      ? "โซน ➔ หมวดหมู่"
-                                      : "ตามหมวด (มีแถบหัวข้อ)"}
+                              ? "ลำดับเดิม"
+                              : flexGroupBy === "zone_then_category"
+                                ? "โซน → หมวดหมู่ → หมวดหมู่ย่อย (แสดงหัวข้อ)"
+                                : "โซน → หมวดหมู่ → หมวดหมู่ย่อย (ไม่แสดงหัวข้อ)"}
                           </span>
                         </div>
                         <select
@@ -3915,32 +3859,21 @@ function ReorderPage() {
                             setInlineCarouselPage(0);
                             handleUpdateFlexGrouping(next);
                             toast.success(
-                              next === "category_no_header"
-                                ? "จัดกลุ่มตามหมวดหมู่ (ไม่แสดงหมวดหมู่ใน Flex Message)"
-                                : next === "category"
-                                  ? "จัดกลุ่มตามหมวดหมู่สินค้า (แสดงแถบหัวข้อ)"
-                                  : next === "none"
-                                    ? "เรียงตามลำดับเดิม (ไม่มีแถบหัวข้อ)"
-                                    : next === "zone_then_category"
-                                      ? "จัดกลุ่มตามโซน ➔ หมวดหมู่"
-                                      : next === "zone_no_header"
-                                        ? "จัดกลุ่มตามโซน (ไม่แสดงแถบหัวข้อ)"
-                                        : "จัดกลุ่มตามโซนจัดวางสินค้า",
+                              next === "zone_then_category"
+                                ? "จัดเรียงตัวอย่าง Flex ตามโซน → หมวดหมู่หลัก → หมวดหมู่ย่อย พร้อมแสดงหัวข้อ"
+                                : next === "zone_then_category_no_header"
+                                  ? "จัดเรียงตัวอย่าง Flex ตามโซน → หมวดหมู่หลัก → หมวดหมู่ย่อย โดยไม่แสดงหัวข้อ"
+                                  : "แสดงตัวอย่าง Flex ตามลำดับเดิม",
                             );
                           }}
                         >
-                          <option value="category_no_header">
-                            🏷️ ตามหมวดหมู่ (ไม่แสดงหมวดหมู่ใน Flex - แนะนำ)
-                          </option>
-                          <option value="none">📄 ตามลำดับเดิม (ไม่มีแถบหัวข้อ)</option>
-                          <option value="zone_no_header">
-                            📍 ตามโซน (ไม่แสดงแถบหัวข้อใน Flex)
-                          </option>
-                          <option value="category">🏷️ ตามหมวดหมู่สินค้า (แสดงแถบหัวข้อหมวด)</option>
-                          <option value="zone">📍 ตามโซนจัดวางสินค้า (แสดงแถบหัวข้อโซน)</option>
                           <option value="zone_then_category">
-                            📍 โซน ➔ 🏷️ หมวดหมู่สินค้า (แสดงแถบหัวข้อ)
+                            📍 โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (แสดงหัวข้อ)
                           </option>
+                          <option value="zone_then_category_no_header">
+                            📍 โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (ไม่แสดงหัวข้อ)
+                          </option>
+                          <option value="none">📄 ลำดับเดิม</option>
                         </select>
                       </div>
                     </div>
@@ -3950,10 +3883,8 @@ function ReorderPage() {
                       const grouped = groupAndSortFlexItems(fullItems, {
                         groupBy: flexGroupBy,
                         includeZone:
-                          flexGroupBy === "zone" ||
-                          flexGroupBy === "zone_no_header" ||
                           flexGroupBy === "zone_then_category" ||
-                          flexGroupBy === "category_then_zone",
+                          flexGroupBy === "zone_then_category_no_header",
                       });
                       const flatEntries: {
                         item: (typeof fullItems)[number];
@@ -7231,32 +7162,7 @@ function ReorderPage() {
               </div>
             </div>
 
-            {/* Grouping */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 font-bold text-foreground">
-                <SlidersHorizontal className="size-3.5 text-emerald-600" />
-                <span>การจัดกลุ่มสินค้าใน Flex:</span>
-              </div>
-              <select
-                className="w-full h-9 rounded-lg border border-input bg-background px-2.5 text-xs font-semibold shadow-xs"
-                value={flexGroupBy}
-                onChange={(e) => handleUpdateFlexGrouping(e.target.value as FlexItemGroupBy)}
-              >
-                <option value="category_no_header">
-                  🏷️ ตามหมวดหมู่ (ไม่แสดงหมวดหมู่ใน Flex - แนะนำ)
-                </option>
-                <option value="none">📄 ตามลำดับเดิม (ไม่มีแถบหัวข้อ)</option>
-                <option value="zone_no_header">📍 ตามโซน (ไม่แสดงแถบหัวข้อใน Flex)</option>
-                <option value="category">🏷️ ตามหมวดหมู่สินค้า (แสดงแถบหัวข้อหมวด)</option>
-                <option value="zone">📍 ตามโซนจัดวางสินค้า (แสดงแถบหัวข้อโซน)</option>
-                <option value="zone_then_category">
-                  📍 โซน ➔ 🏷️ หมวดหมู่สินค้า (แสดงแถบหัวข้อ)
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <div className="py-1">
+            <div className="py-1">
             <FlexMessageVisualizer
               flexData={flexPreviewData}
               title={flexPreviewTitle}
