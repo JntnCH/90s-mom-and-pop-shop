@@ -3837,7 +3837,7 @@ function ReorderPage() {
                   {/* Mock LINE Chat Bubble / Carousel Preview */}
                   <div className="rounded-2xl border bg-card p-3.5 space-y-3 shadow-inner">
                     {/* 1. Format Selector: Carousel (20 items/card) vs Bubble (Single card) */}
-                                        <div className="p-2.5 rounded-xl bg-muted/40 border space-y-2">
+                    <div className="p-2.5 rounded-xl bg-muted/40 border space-y-2">
                       <div className="flex items-center justify-between">
                         <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                           <MessageCircle className="size-3.5 text-emerald-600" />
@@ -3922,7 +3922,7 @@ function ReorderPage() {
                         </select>
                       </div>
                     </div>
-{/* Simulated LINE Flex Card Header & 3-Column Body */}
+                    {/* Simulated LINE Flex Card Header & 3-Column Body */}
                     {(() => {
                       const grouped = groupAndSortFlexItems(fullItems, {
                         groupBy: flexGroupBy,
@@ -7207,7 +7207,7 @@ function ReorderPage() {
             </div>
 
             <div className="py-1">
-            <FlexMessageVisualizer
+              <FlexMessageVisualizer
               flexData={flexPreviewData}
               title={flexPreviewTitle}
               className="w-full"
