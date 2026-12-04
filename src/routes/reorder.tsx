@@ -292,10 +292,6 @@ function ReorderPage() {
   }
   const [orderList, setOrderList] = useState<OrderCartItem[]>([]);
   const [supplierNameInput, setSupplierNameInput] = useState("บจก ไทรงามช้อป");
-  const [orderSortMode, setOrderSortMode] = useState<
-    "zone_category_subcategory" | "zone_category_subcategory_hidden" | "original"
-  >("original");
-
   // Add Item Modal (Cascading: Zone -> Category -> SubCategory -> Product)
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [addZoneId, setAddZoneId] = useState<string>("all");
@@ -1280,7 +1276,7 @@ function ReorderPage() {
           : formatThaiDateTime(new Date()),
       storeName: currentStoreName,
       supplierName: supplierNameInput.trim() || "ซัพพลายเออร์ทั่วไป",
-      items: displayedOrderItems.map((f) => ({
+      items: fullItems.map((f) => ({
         productName: f.product.name,
         barcode: f.product.barcode,
         categoryId: f.categoryId,
@@ -1656,14 +1652,6 @@ function ReorderPage() {
 
   const totalCost = fullItems.reduce((acc, curr) => acc + (curr.priceEstimate || 0), 0);
   const totalQuantity = fullItems.reduce((acc, curr) => acc + curr.quantity, 0);
-  const displayedOrderItems = useMemo(() => {
-    if (orderSortMode === "original") return fullItems;
-    return groupAndSortFlexItems(fullItems, "zone_then_category").flatMap((group) =>
-      group.items.map(({ item }) => item),
-    );
-  }, [fullItems, orderSortMode]);
-  const showOrderHierarchyNames = orderSortMode !== "zone_category_subcategory_hidden";
-
   // Phase 6 Action: Save or Update Purchase Order Record
   const handleSavePO = (
     status: "DRAFT" | "ORDERED" | "RECEIVED" | "CANCELLED" = "ORDERED",
@@ -3406,7 +3394,7 @@ function ReorderPage() {
                     </div>
                   </Card>
                 ) : (
-                  displayedOrderItems.map((item, idx) => (
+                  fullItems.map((item, idx) => (
                     <div
                       key={item.product.id}
                       className="rounded-2xl border bg-card p-3 shadow-xs space-y-2.5"
@@ -3422,7 +3410,6 @@ function ReorderPage() {
                               format={item.product.format}
                             />
                             <span className="font-mono text-[11px]">{item.product.barcode}</span>
-                            {showOrderHierarchyNames && (
                               <>
                                 <span>•</span>
                                 <span className="text-[11px]">
@@ -3432,7 +3419,6 @@ function ReorderPage() {
                                   {item.subCategoryName ? " › " + item.subCategoryName : ""}
                                 </span>
                               </>
-                            )}
                           </div>
                           {item.note && (
                             <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 rounded-md inline-flex items-center gap-1 font-medium">
@@ -3663,7 +3649,7 @@ function ReorderPage() {
                             </TableCell>
                           </TableRow>
                         ) : (
-                          displayedOrderItems.map((item, idx) => (
+                          fullItems.map((item, idx) => (
                             <TableRow key={item.product.id} className="hover:bg-muted/30">
                               <TableCell className="text-center font-mono text-xs text-muted-foreground">
                                 {idx + 1}
@@ -3674,17 +3660,15 @@ function ReorderPage() {
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono mt-0.5 flex-wrap">
                                   <span>{item.product.barcode}</span>
-                                  {showOrderHierarchyNames && (
-                                    <>
-                                      <span>•</span>
-                                      <span>
-                                        {item.zoneName || zones.find((z) => z.id === item.zoneId)?.name || "โซนทั่วไป"}
-                                        {" › "}
-                                        {item.categoryName || getCatName(item.product.categoryId)}
-                                        {item.subCategoryName ? " › " + item.subCategoryName : ""}
-                                      </span>
-                                    </>
-                                  )}
+                                  <>
+                                    <span>•</span>
+                                    <span>
+                                      {item.zoneName || zones.find((z) => z.id === item.zoneId)?.name || "โซนทั่วไป"}
+                                      {" › "}
+                                      {item.categoryName || getCatName(item.product.categoryId)}
+                                      {item.subCategoryName ? " › " + item.subCategoryName : ""}
+                                    </span>
+                                  </>
                                 </div>
                                 {item.note && (
                                   <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-medium">
@@ -3833,34 +3817,7 @@ function ReorderPage() {
                     </Table>
                   </div>
                 </CardContent>
-              </Card>
-              <div className="rounded-2xl border bg-card p-3 sm:p-4 space-y-2">
-                <Label htmlFor="order-sort-mode" className="text-xs font-semibold">
-                  เรียงรายการสินค้าในใบสั่งซื้อ
-                </Label>
-                <Select
-                  value={orderSortMode}
-                  onValueChange={(value) =>
-                    setOrderSortMode(
-                      value as "zone_category_subcategory" | "zone_category_subcategory_hidden" | "original",
-                    )
-                  }
-                >
-                  <SelectTrigger id="order-sort-mode" className="w-full h-10 rounded-xl text-xs sm:text-sm">
-                    <SelectValue placeholder="เลือกลำดับรายการสินค้า" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="zone_category_subcategory">
-                      โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (แสดงชื่อ)
-                    </SelectItem>
-                    <SelectItem value="zone_category_subcategory_hidden">
-                      โซน → หมวดหมู่หลัก → หมวดหมู่ย่อย (ไม่แสดงชื่อ)
-                    </SelectItem>
-                    <SelectItem value="original">ลำดับเดิมในใบสั่งซื้อ</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+              </Card></div>
 
             {/* LINE FLEX PREVIEW & ACTION PANEL */}
             <div className="lg:col-span-5 space-y-4">
@@ -7324,7 +7281,6 @@ function ReorderPage() {
         open={exportModalOpen}
         onOpenChange={setExportModalOpen}
         payload={exportPayload}
-        initialSortMode={orderSortMode}
       />
       {/* LINE LIFF ID SETUP MODAL (FOR 1-CLICK FRIEND PICKER) */}
       <Dialog open={liffIdModalOpen} onOpenChange={setLiffIdModalOpen}>
