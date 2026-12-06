@@ -1041,6 +1041,14 @@ function ReorderPage() {
     toast.info(`กำลังแก้ไขใบสั่งซื้อ ${po.orderNumber}`);
   };
 
+  const handleConfirmCancelEditPO = () => {
+    const confirmed = window.confirm(
+      "ต้องการออกจากโหมดแก้ไขใบสั่งซื้อนี้หรือไม่? การเปลี่ยนแปลงที่ Auto-save ไปแล้วจะยังคงอยู่",
+    );
+    if (!confirmed) return;
+    handleCancelEditPO();
+  };
+
   const handleCancelEditPO = () => {
     try {
       localStorage.removeItem("minimark_active_editing_po_id");
@@ -3207,7 +3215,7 @@ function ReorderPage() {
                   variant="outline"
                   size="sm"
                   className="h-9 px-2.5 text-xs font-semibold rounded-xl gap-1 text-destructive hover:bg-destructive/10 border-destructive/30"
-                  onClick={handleCancelEditPO}
+                  onClick={handleConfirmCancelEditPO}
                 >
                   <X className="size-3.5 mr-1" /> ยกเลิกการแก้ไข
                 </Button>
@@ -3303,7 +3311,7 @@ function ReorderPage() {
                           variant="outline"
                           size="sm"
                           className="h-8.5 px-2.5 text-xs font-semibold rounded-xl gap-1 text-destructive hover:bg-destructive/10 border-destructive/30"
-                          onClick={handleCancelEditPO}
+                          onClick={handleConfirmCancelEditPO}
                         >
                           <X className="size-3.5" /> ยกเลิกการแก้ไข
                         </Button>
@@ -4206,7 +4214,7 @@ function ReorderPage() {
                           <Button
                             variant="outline"
                             className="h-9 text-xs font-semibold rounded-xl gap-1.5 text-destructive hover:bg-destructive/10 border-destructive/30"
-                            onClick={handleCancelEditPO}
+                            onClick={handleConfirmCancelEditPO}
                           >
                             <X className="size-3.5" /> ยกเลิกการแก้ไข
                           </Button>
