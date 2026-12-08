@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu, ScanLine, Store } from "lucide-react";
+import { Menu, Monitor, Moon, ScanLine, Store, Sun } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { UserSwitcher } from "@/components/auth/UserSwitcher";
@@ -8,6 +8,36 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { mobileNavItems, navItems } from "@/lib/nav";
 import { DEFAULT_STORE_NAME, getSystemStoreName } from "@/lib/flex-templates";
 import { cn } from "@/lib/utils";
+
+type ThemeMode = "light" | "dark" | "system";
+
+function ThemeButton({
+  theme,
+  onThemeChange,
+}: {
+  theme: ThemeMode;
+  onThemeChange: (theme: ThemeMode) => void;
+}) {
+  const nextTheme: ThemeMode =
+    theme === "system" ? "light" : theme === "light" ? "dark" : "system";
+  const label =
+    theme === "light" ? "โหมดสว่าง" : theme === "dark" ? "โหมดมืด" : "ตามอุปกรณ์";
+  const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-9 rounded-xl text-foreground hover:bg-muted"
+      aria-label={`ธีมปัจจุบัน: ${label} เปลี่ยนเป็น${nextTheme === "light" ? "โหมดสว่าง" : nextTheme === "dark" ? "โหมดมืด" : "ตามอุปกรณ์"}`}
+      title={`ธีม: ${label} (กดเพื่อเปลี่ยน)`}
+      onClick={() => onThemeChange(nextTheme)}
+    >
+      <ThemeIcon className="size-5" />
+    </Button>
+  );
+}
 
 function Brand() {
   const [storeName, setStoreName] = useState(DEFAULT_STORE_NAME);
@@ -69,7 +99,15 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AppLayout({ children }: { children: ReactNode }) {
+export function AppLayout({
+  children,
+  theme,
+  onThemeChange,
+}: {
+  children: ReactNode;
+  theme: ThemeMode;
+  onThemeChange: (theme: ThemeMode) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [storeName, setStoreName] = useState(DEFAULT_STORE_NAME);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -137,6 +175,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <ThemeButton theme={theme} onThemeChange={onThemeChange} />
             <UserSwitcher />
             <Button
               asChild
@@ -155,6 +194,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {/* Desktop Header bar with User Switcher */}
         <header className="hidden lg:flex h-14 items-center justify-end px-8 border-b bg-card/50 backdrop-blur-sm sticky top-0 z-20">
           <div className="flex items-center gap-3">
+            <ThemeButton theme={theme} onThemeChange={onThemeChange} />
             <UserSwitcher />
           </div>
         </header>
