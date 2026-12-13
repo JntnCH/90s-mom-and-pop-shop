@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { removeLegacySampleLineFollowers } from "./line-follower-data";
 import { generateCategoryCode } from "./category-code-generator";
+import { DEFAULT_PRIMARY_SUPPLIER } from "./supplier-defaults";
 
 export interface ZoneItem {
   id: string;
@@ -1155,6 +1156,7 @@ export const MasterStore = {
       : item.orderNumber;
     const newItem: PurchaseOrderRecord = {
       ...item,
+      supplierName: item.supplierName?.trim() || DEFAULT_PRIMARY_SUPPLIER,
       id: `po-${Date.now()}`,
       orderNumber: resolvedOrderNumber,
       createdAt: item.createdAt ? formatThaiDateTime(item.createdAt) : nowThai,
@@ -1205,6 +1207,7 @@ export const MasterStore = {
       : record.orderNumber!;
     const newPO: PurchaseOrderRecord = {
       ...record,
+      supplierName: record.supplierName?.trim() || DEFAULT_PRIMARY_SUPPLIER,
       id: record.id || `po-${Date.now()}`,
       orderNumber: resolvedOrderNumber,
       createdAt: record.createdAt ? formatThaiDateTime(record.createdAt) : nowThai,
