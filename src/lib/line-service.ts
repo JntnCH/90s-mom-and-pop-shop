@@ -6,6 +6,7 @@
 
 import type { Liff } from "@line/liff";
 import { MasterStore, type ProductItem } from "./store";
+import { DEFAULT_PRIMARY_SUPPLIER } from "./supplier-defaults";
 import {
   createDailySummaryFlexBubble,
   createPurchaseOrderFlexBubble,
@@ -1188,7 +1189,7 @@ export function formatDailyOrderFlexMessage(
       orderNumber: options?.orderNumber ?? "DRAFT",
       orderDate: resolvedDate,
       storeName: getSystemStoreName(options?.storeName ?? storeName),
-      supplierName: options?.supplierName ?? "ซัพพลายเออร์ทั่วไป",
+      supplierName: options?.supplierName?.trim() || DEFAULT_PRIMARY_SUPPLIER,
       items: templateItems,
       totalQuantity,
       totalCost,
