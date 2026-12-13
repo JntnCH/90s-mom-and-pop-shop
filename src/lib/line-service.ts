@@ -1204,7 +1204,7 @@ export function formatDailyOrderFlexMessage(
       orderNumber: options?.orderNumber ?? "DRAFT",
       dateStr: resolvedDate,
       storeName: getSystemStoreName(options?.storeName ?? storeName),
-      supplierName: options?.supplierName ?? "ซัพพลายเออร์ทั่วไป",
+      supplierName: options?.supplierName?.trim() || DEFAULT_PRIMARY_SUPPLIER,
       note: options?.note ?? `ใบสั่งซื้อสินค้าประจำวัน (${resolvedDate})`,
       containerType: targetContainerType,
       ...options,
